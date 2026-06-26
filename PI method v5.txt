@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>IPR (PI Method) + Dynamic TPR Tables | Advanced Intersection Logic</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #eef2f7 0%, #dce5ef 100%);
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .main-container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #0a2e3f;
+            padding: 1.5rem 2rem;
+            color: white;
+        }
+        .header h1 {
+            font-size: 1.7rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 0;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 1.8rem;
+            padding: 1.8rem;
+        }
+
+        .input-panel {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.3rem 1.5rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2edf5;
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin: 0.8rem 0 1rem 0;
+            color: #1f5e7e;
+            border-left: 4px solid #2c7ab1;
+            padding-left: 12px;
+        }
+
+        .param-group {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 1rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 0.8rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            color: #1e3a4d;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid #cbdde6;
+            border-radius: 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .readonly-field {
+            background: #eef2f5;
+            font-weight: 500;
+            color: #1f5e7e;
+        }
+
+        .vlp-selector {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .vlp-radio {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f1f5f9;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+        }
+        input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 1rem 0;
+            max-height: 350px;
+            overflow-y: auto;
+            border: 1px solid #e2edf5;
+            border-radius: 0.8rem;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            background: white;
+            table-layout: fixed;
+        }
+        .data-table th {
+            background: #2c7ab1;
+            color: white;
+            padding: 0.6rem 0.4rem;
+            font-weight: 600;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .data-table td {
+            border: 1px solid #d4e2ec;
+            padding: 0.5rem 0.3rem;
+            text-align: center;
+        }
+        .data-table input {
+            width: 100%;
+            min-width: 80px;
+            padding: 0.4rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            text-align: center;
+            font-size: 0.75rem;
+        }
+        /* Fixed column widths for proper alignment */
+        #table-vlp1 th:nth-child(1), #table-vlp1 td:nth-child(1) { width: 100px; }
+        #table-vlp1 th:nth-child(2), #table-vlp1 td:nth-child(2) { width: 130px; }
+        #table-vlp1 th:nth-child(3), #table-vlp1 td:nth-child(3) { width: 130px; }
+        #table-vlp1 th:nth-child(4), #table-vlp1 td:nth-child(4) { width: 100px; }
+        #table-vlp1 th:nth-child(5), #table-vlp1 td:nth-child(5) { width: 70px; }
+        
+        #table-vlp2 th:nth-child(1), #table-vlp2 td:nth-child(1) { width: 100px; }
+        #table-vlp2 th:nth-child(2), #table-vlp2 td:nth-child(2) { width: 90px; }
+        #table-vlp2 th:nth-child(3), #table-vlp2 td:nth-child(3) { width: 130px; }
+        #table-vlp2 th:nth-child(4), #table-vlp2 td:nth-child(4) { width: 130px; }
+        #table-vlp2 th:nth-child(5), #table-vlp2 td:nth-child(5) { width: 90px; }
+        #table-vlp2 th:nth-child(6), #table-vlp2 td:nth-child(6) { width: 70px; }
+        
+        .delete-btn {
+            background: #d9534f;
+            color: white;
+            border: none;
+            padding: 0.3rem 0.6rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: 0.2s;
+            width: auto;
+            display: inline-block;
+        }
+        .delete-btn:hover {
+            background: #c9302c;
+        }
+        .add-row-btn {
+            background: #5cb85c;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.8rem;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            transition: 0.2s;
+            width: auto;
+            display: inline-block;
+        }
+        .add-row-btn:hover {
+            background: #4cae4c;
+            transform: translateY(-1px);
+        }
+        .table-controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 0.5rem;
+        }
+
+        button {
+            background: #2c7ab1;
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 2rem;
+            cursor: pointer;
+            width: 100%;
+            margin: 1rem 0;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #1f5e7e;
+            transform: translateY(-2px);
+        }
+
+        .result-card {
+            background: #eef4fa;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            text-align: center;
+        }
+        .opt-point {
+            font-weight: 800;
+            background: white;
+            padding: 0.7rem;
+            border-radius: 1rem;
+            font-size: 0.9rem;
+        }
+        .no-intersection-msg {
+            font-size: 0.7rem;
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+        .note {
+            font-size: 0.7rem;
+            color: #5b7a93;
+            margin-top: 0.3rem;
+        }
+
+        .graph-panel {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2edf5;
+        }
+        canvas {
+            max-height: 400px;
+            width: 100%;
+        }
+        .legend-info {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 0.8rem;
+            font-size: 0.7rem;
+            flex-wrap: wrap;
+        }
+        .footer {
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.7rem;
+            border-top: 1px solid #dee9f0;
+            background: #fafdff;
+            color: #3a6b87;
+        }
+
+        @media (max-width: 950px) {
+            .dashboard { grid-template-columns: 1fr; gap: 1rem; padding: 1rem; }
+            body { padding: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="header">
+        <h1>📊 IPR (PI Method) + Dynamic TPR Tables</h1>
+    </div>
+
+    <div class="dashboard">
+        <!-- LEFT SIDE: IPR PI Method + VLP Tables -->
+        <div class="input-panel">
+            <div class="section-title">🔧 PI Method - Calculate Productivity Index</div>
+            <div class="param-group">
+                <div class="input-row">
+                    <div><label>📌 Reservoir Pressure, Ps (psi)</label><input type="number" id="res-ps" class="input-field" value="3000" step="100"></div>
+                    <div><label>⚙️ Wellbore Pressure, Pwf (psi)</label><input type="number" id="res-pwf" class="input-field" value="2500" step="100"></div>
+                </div>
+                <div class="input-row">
+                    <div><label>📊 Flow Rate, q (BPD)</label><input type="number" id="res-q" class="input-field" value="1000" step="100"></div>
+                    <div><label>📈 Calculated PI (stb/d/psi)</label><input type="text" id="calculated-pi" class="input-field readonly-field" readonly value="—"></div>
+                </div>
+                <div class="note">📘 PI = q / (Ps - Pwf). Straight line IPR: q = PI × (Ps - Pwf)</div>
+            </div>
+
+            <div class="section-title">📋 Tubing Performance (TPR / VLP Data)</div>
+            <div class="vlp-selector">
+                <label class="vlp-radio">
+                    <input type="radio" name="vlpType" value="vlp1" checked> <strong>VLP 1</strong> (4 columns)
+                </label>
+                <label class="vlp-radio">
+                    <input type="radio" name="vlpType" value="vlp2"> <strong>VLP 2</strong> (5 columns)
+                </label>
+            </div>
+
+            <!-- VLP 1 Table (4 columns) -->
+            <div id="vlp1-container">
+                <div class="table-controls">
+                    <button type="button" class="add-row-btn" onclick="addVLP1Row()">➕ Add Row</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="table-vlp1">
+                        <thead>
+                            <tr>
+                                <th>q (BPD)</th>
+                                <th>THP at equivalent Depth (ft)</th>
+                                <th>Pwf at equivalent Depth (ft)</th>
+                                <th>Pwf (Psia)</th>
+                                <th>Action</th>
+                             </tr>
+                        </thead>
+                        <tbody id="vlp1-tbody">
+                            <!-- Rows will be dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="note">✅ VLP1: Column 4 (Pwf Psia) is used for TPR curve.</div>
+            </div>
+
+            <!-- VLP 2 Table (5 columns) -->
+            <div id="vlp2-container" style="display:none;">
+                <div class="table-controls">
+                    <button type="button" class="add-row-btn" onclick="addVLP2Row()">➕ Add Row</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="table-vlp2">
+                        <thead>
+                            <tr>
+                                <th>q (BPD)</th>
+                                <th>Pwf</th>
+                                <th>Pwf at equivalent Depth (ft)</th>
+                                <th>THP at equivalent Depth (ft)</th>
+                                <th>THP</th>
+                                <th>Action</th>
+                             </tr>
+                        </thead>
+                        <tbody id="vlp2-tbody">
+                            <!-- Rows will be dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="note">✅ VLP2: Column 5 (THP) is used as TPR curve.</div>
+            </div>
+
+            <button id="calculateBtn">📈 Calculate PI & Find Operating Point</button>
+
+            <div class="result-card">
+                <div style="font-weight:700;">📍 Optimum Operating Point</div>
+                <div class="opt-point" id="optPointDisplay">—</div>
+                <div id="noIntersectionMsg" class="no-intersection-msg" style="display: none;"></div>
+                <div id="infoMsg" class="note" style="margin-top: 8px;"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: GRAPH -->
+        <div class="graph-panel">
+            <canvas id="mainChart" width="600" height="400"></canvas>
+            <div class="legend-info">
+                <span style="color:#2c7ab1;">🔵 IPR (PI Method) - Straight Line</span>
+                <span style="color:#d9534f;">🔴 TPR Curve (VLP data)</span>
+                <span style="background:#2ecc71; padding:0 8px; border-radius:20px;">⭐ Operating Point</span>
+            </div>
+            <div class="note" style="text-align:center; margin-top:6px;">* Extended TPR data recommended for high-productivity wells</div>
+        </div>
+    </div>
+    <div class="footer">
+        📘 <strong>PI Method:</strong> Productivity Index PI = q / (Ps - Pwf) from test point. Then IPR is straight line: q = PI × (Ps - Pwf).<br>
+        The operating point is where inflow (IPR) equals outflow (TPR/VLP curve). Use + Add Row to add more data points.
+    </div>
+</div>
+
+<script>
+    // DOM elements
+    const psInput = document.getElementById('res-ps');
+    const pwfInput = document.getElementById('res-pwf');
+    const qInput = document.getElementById('res-q');
+    const calculatedPiField = document.getElementById('calculated-pi');
+    
+    const radioVlp1 = document.querySelector('input[value="vlp1"]');
+    const radioVlp2 = document.querySelector('input[value="vlp2"]');
+    const vlp1Div = document.getElementById('vlp1-container');
+    const vlp2Div = document.getElementById('vlp2-container');
+    
+    const calculateBtn = document.getElementById('calculateBtn');
+    const optDisplay = document.getElementById('optPointDisplay');
+    const infoMsg = document.getElementById('infoMsg');
+    const noIntersectionMsg = document.getElementById('noIntersectionMsg');
+    
+    let chartInstance = null;
+    
+    // Default data for VLP1 (5 default rows)
+    const defaultVLP1Data = [
+        { q: 200, thpDepth: 400, pwfDepth: 2900, pwfPsia: 2900 },
+        { q: 500, thpDepth: 450, pwfDepth: 2700, pwfPsia: 2700 },
+        { q: 800, thpDepth: 510, pwfDepth: 2450, pwfPsia: 2450 },
+        { q: 1100, thpDepth: 580, pwfDepth: 2150, pwfPsia: 2150 },
+        { q: 1400, thpDepth: 660, pwfDepth: 1800, pwfPsia: 1800 }
+    ];
+    
+    // Default data for VLP2 (5 default rows)
+    const defaultVLP2Data = [
+        { q: 250, pwf: 2950, pwfDepth: 2900, thpDepth: 520, thp: 520 },
+        { q: 600, pwf: 2750, pwfDepth: 2700, thpDepth: 590, thp: 590 },
+        { q: 900, pwf: 2500, pwfDepth: 2450, thpDepth: 670, thp: 670 },
+        { q: 1200, pwf: 2200, pwfDepth: 2150, thpDepth: 760, thp: 760 },
+        { q: 1500, pwf: 1850, pwfDepth: 1800, thpDepth: 860, thp: 860 }
+    ];
+    
+    // Initialize VLP1 table
+    function initVLP1Table() {
+        const tbody = document.getElementById('vlp1-tbody');
+        tbody.innerHTML = '';
+        defaultVLP1Data.forEach(row => {
+            addVLP1RowWithData(row.q, row.thpDepth, row.pwfDepth, row.pwfPsia);
+        });
+    }
+    
+    // Initialize VLP2 table
+    function initVLP2Table() {
+        const tbody = document.getElementById('vlp2-tbody');
+        tbody.innerHTML = '';
+        defaultVLP2Data.forEach(row => {
+            addVLP2RowWithData(row.q, row.pwf, row.pwfDepth, row.thpDepth, row.thp);
+        });
+    }
+    
+    // Add new row to VLP1
+    function addVLP1Row() {
+        addVLP1RowWithData('', '', '', '');
+    }
+    
+    function addVLP1RowWithData(qVal, thpDepthVal, pwfDepthVal, pwfPsiaVal) {
+        const tbody = document.getElementById('vlp1-tbody');
+        const row = tbody.insertRow();
+        
+        row.innerHTML = `
+            <td><input type="number" class="q-val" value="${qVal}" step="50" placeholder="q"></td>
+            <td><input type="number" class="thp-depth" value="${thpDepthVal}" step="10" placeholder="THP eq depth"></td>
+            <td><input type="number" class="pwf-depth" value="${pwfDepthVal}" step="10" placeholder="Pwf eq depth"></td>
+            <td><input type="number" class="pwf-psia" value="${pwfPsiaVal}" step="10" placeholder="Pwf Psia"></td>
+            <td><button type="button" class="delete-btn" onclick="deleteRow(this)">🗑 Delete</button></td>
+        `;
+        
+        const inputs = row.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('input', () => setTimeout(updateSimulation, 100));
+        });
+    }
+    
+    // Add new row to VLP2
+    function addVLP2Row() {
+        addVLP2RowWithData('', '', '', '', '');
+    }
+    
+    function addVLP2RowWithData(qVal, pwfVal, pwfDepthVal, thpDepthVal, thpVal) {
+        const tbody = document.getElementById('vlp2-tbody');
+        const row = tbody.insertRow();
+        
+        row.innerHTML = `
+            <td><input type="number" class="q2-val" value="${qVal}" step="50" placeholder="q"></td>
+            <td><input type="number" class="pwf-col2" value="${pwfVal}" step="10" placeholder="Pwf"></td>
+            <td><input type="number" class="pwf-depth2" value="${pwfDepthVal}" step="10" placeholder="Pwf eq depth"></td>
+            <td><input type="number" class="thp-depth2" value="${thpDepthVal}" step="10" placeholder="THP eq depth"></td>
+            <td><input type="number" class="thp-col5" value="${thpVal}" step="10" placeholder="THP"></td>
+            <td><button type="button" class="delete-btn" onclick="deleteRow(this)">🗑 Delete</button></td>
+        `;
+        
+        const inputs = row.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('input', () => setTimeout(updateSimulation, 100));
+        });
+    }
+    
+    // Delete row function
+    function deleteRow(btn) {
+        const row = btn.closest('tr');
+        row.remove();
+        setTimeout(updateSimulation, 100);
+    }
+    
+    window.addVLP1Row = addVLP1Row;
+    window.addVLP2Row = addVLP2Row;
+    window.deleteRow = deleteRow;
+    
+    // Toggle VLP tables
+    function toggleVlpTables() {
+        if (radioVlp1.checked) {
+            vlp1Div.style.display = 'block';
+            vlp2Div.style.display = 'none';
+            if (document.getElementById('vlp1-tbody').children.length === 0) {
+                initVLP1Table();
+            }
+        } else {
+            vlp1Div.style.display = 'none';
+            vlp2Div.style.display = 'block';
+            if (document.getElementById('vlp2-tbody').children.length === 0) {
+                initVLP2Table();
+            }
+        }
+        setTimeout(updateSimulation, 100);
+    }
+    
+    radioVlp1.addEventListener('change', toggleVlpTables);
+    radioVlp2.addEventListener('change', toggleVlpTables);
+    
+    // Calculate PI from user inputs
+    function calculatePI() {
+        let Ps = parseFloat(psInput.value);
+        let Pwf = parseFloat(pwfInput.value);
+        let q = parseFloat(qInput.value);
+        
+        if (isNaN(Ps) || isNaN(Pwf) || isNaN(q)) {
+            calculatedPiField.value = "Invalid input";
+            return null;
+        }
+        
+        let drawdown = Ps - Pwf;
+        if (drawdown <= 0) {
+            calculatedPiField.value = "Drawdown must be > 0";
+            return null;
+        }
+        
+        let PI = q / drawdown;
+        calculatedPiField.value = PI.toFixed(4);
+        return PI;
+    }
+    
+    // Generate IPR curve points (PI straight line method)
+    function getIPRPoints(PI, Ps) {
+        if (!PI || PI <= 0 || !Ps || Ps <= 0) return [];
+        let points = [];
+        for (let i = 0; i <= 100; i++) {
+            let pwf = Ps * (1 - i / 100);
+            let q = PI * (Ps - pwf);
+            if (q < 0) q = 0;
+            points.push({ q: q, pwf: pwf });
+        }
+        return points;
+    }
+    
+    // Get TPR points from active VLP table
+    function getTPRPoints() {
+        let points = [];
+        if (radioVlp1.checked) {
+            const rows = document.querySelectorAll('#vlp1-tbody tr');
+            for (let row of rows) {
+                let qInput = row.querySelector('.q-val');
+                let pwfInput = row.querySelector('.pwf-psia');
+                if (qInput && pwfInput) {
+                    let q = parseFloat(qInput.value);
+                    let pwf = parseFloat(pwfInput.value);
+                    if (!isNaN(q) && !isNaN(pwf) && q >= 0 && pwf >= 0) {
+                        points.push({ q: q, pwf: pwf });
+                    }
+                }
+            }
+        } 
+        else {
+            const rows = document.querySelectorAll('#vlp2-tbody tr');
+            for (let row of rows) {
+                let qInput = row.querySelector('.q2-val');
+                let thpInput = row.querySelector('.thp-col5');
+                if (qInput && thpInput) {
+                    let q = parseFloat(qInput.value);
+                    let pwf = parseFloat(thpInput.value);
+                    if (!isNaN(q) && !isNaN(pwf) && q >= 0 && pwf >= 0) {
+                        points.push({ q: q, pwf: pwf });
+                    }
+                }
+            }
+        }
+        points.sort((a, b) => a.q - b.q);
+        return points;
+    }
+    
+    // Interpolate IPR at a given q
+    function interpolateIPR(iprPoints, targetQ) {
+        if (iprPoints.length === 0) return null;
+        if (targetQ <= iprPoints[0].q) return iprPoints[0];
+        if (targetQ >= iprPoints[iprPoints.length - 1].q) return iprPoints[iprPoints.length - 1];
+        
+        for (let i = 0; i < iprPoints.length - 1; i++) {
+            let p1 = iprPoints[i];
+            let p2 = iprPoints[i + 1];
+            if (targetQ >= p1.q && targetQ <= p2.q) {
+                let frac = (targetQ - p1.q) / (p2.q - p1.q);
+                let pwf = p1.pwf + frac * (p2.pwf - p1.pwf);
+                return { q: targetQ, pwf: pwf };
+            }
+        }
+        return null;
+    }
+    
+    // Advanced intersection logic
+    function findIntersection(iprPoints, tprPoints) {
+        if (tprPoints.length < 2 || iprPoints.length < 2) return { status: "INSUFFICIENT_DATA" };
+        
+        let iprSorted = [...iprPoints].sort((a, b) => a.q - b.q);
+        let tprSorted = [...tprPoints].sort((a, b) => a.q - b.q);
+        
+        // Check if TPR curve is entirely above IPR curve
+        let allAbove = true;
+        let allBelow = true;
+        
+        for (let t of tprSorted) {
+            let ip = interpolateIPR(iprSorted, t.q);
+            if (ip) {
+                if (ip.pwf > t.pwf) allBelow = false;
+                if (ip.pwf < t.pwf) allAbove = false;
+            }
+        }
+        
+        // Case 1: TPR entirely above IPR (no natural flow, reservoir pressure too low)
+        if (allAbove) {
+            return { status: "NO_NATURAL_FLOW" };
+        }
+        
+        // Case 2: TPR entirely below IPR (high productivity well, need extended TPR data)
+        if (allBelow) {
+            let maxIprQ = iprSorted[iprSorted.length - 1].q;
+            let maxTprQ = tprSorted[tprSorted.length - 1].q;
+            
+            if (maxTprQ < maxIprQ) {
+                return { status: "RANGE_TOO_SMALL", maxTprQ: maxTprQ };
+            }
+            return { status: "NO_NATURAL_FLOW" };
+        }
+        
+        // Case 3: Normal intersection - find crossing point
+        for (let i = 0; i < tprSorted.length - 1; i++) {
+            let t1 = tprSorted[i];
+            let t2 = tprSorted[i + 1];
+            let ipr1 = interpolateIPR(iprSorted, t1.q);
+            let ipr2 = interpolateIPR(iprSorted, t2.q);
+            
+            if (!ipr1 || !ipr2) continue;
+            
+            let diff1 = ipr1.pwf - t1.pwf;
+            let diff2 = ipr2.pwf - t2.pwf;
+            
+            if (diff1 * diff2 < 0) {
+                let frac = Math.abs(diff1) / (Math.abs(diff1) + Math.abs(diff2));
+                let q_int = t1.q + frac * (t2.q - t1.q);
+                let pwf_avg = (t1.pwf + frac * (t2.pwf - t1.pwf) + ipr1.pwf + frac * (ipr2.pwf - ipr1.pwf)) / 2;
+                
+                return { status: "SUCCESS", q: q_int, pwf: pwf_avg };
+            }
+        }
+        
+        return { status: "NO_NATURAL_FLOW" };
+    }
+    
+    // Main update function
+    function updateSimulation() {
+        let PI = calculatePI();
+        let Ps = parseFloat(psInput.value);
+        
+        if (!PI || PI <= 0) {
+            infoMsg.innerText = "⚠️ Invalid PI calculation. Check Ps, Pwf, and q values.";
+            optDisplay.innerHTML = "—";
+            optDisplay.style.color = "#1f5e7e";
+            noIntersectionMsg.style.display = "none";
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = null;
+            return;
+        }
+        
+        if (isNaN(Ps) || Ps <= 0) {
+            infoMsg.innerText = "⚠️ Reservoir pressure must be > 0";
+            optDisplay.innerHTML = "—";
+            optDisplay.style.color = "#1f5e7e";
+            noIntersectionMsg.style.display = "none";
+            return;
+        }
+        
+        let iprPoints = getIPRPoints(PI, Ps);
+        let tprPoints = getTPRPoints();
+        
+        if (tprPoints.length < 2) {
+            infoMsg.innerText = "⚠️ Not enough valid TPR points. Please add more rows with data.";
+            optDisplay.innerHTML = "—";
+            optDisplay.style.color = "#1f5e7e";
+            noIntersectionMsg.style.display = "none";
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = null;
+            return;
+        }
+        
+        let operating = findIntersection(iprPoints, tprPoints);
+        
+        // Handle different intersection statuses
+        if (operating && operating.status === "SUCCESS") {
+            // Normal Intersection Found
+            optDisplay.innerHTML = `⚡ ${operating.q.toFixed(1)} BPD &nbsp;|&nbsp; ⚙️ Pwf = ${operating.pwf.toFixed(1)} Psia`;
+            optDisplay.style.color = "#2ecc71";
+            infoMsg.innerHTML = `PI = ${PI.toFixed(4)} stb/d/psi | Operating point found.`;
+            noIntersectionMsg.style.display = "none";
+            
+        } else if (operating && operating.status === "RANGE_TOO_SMALL") {
+            // High Productivity Well, Truncated Data
+            optDisplay.innerHTML = `⚠️ Undetermined (> ${operating.maxTprQ.toFixed(0)} BPD)`;
+            optDisplay.style.color = "#f39c12";
+            infoMsg.innerHTML = `PI = ${PI.toFixed(4)} stb/d/psi`;
+            noIntersectionMsg.innerHTML = `The well is highly productive! Please extend your TPR table data past ${operating.maxTprQ.toFixed(0)} BPD to find the operating point.`;
+            noIntersectionMsg.style.color = "#f39c12";
+            noIntersectionMsg.style.display = "block";
+            
+        } else if (operating && operating.status === "NO_NATURAL_FLOW") {
+            // True Dead Well (TPR is completely above IPR)
+            optDisplay.innerHTML = "🚫 No Natural Flow";
+            optDisplay.style.color = "#d9534f";
+            infoMsg.innerHTML = `PI = ${PI.toFixed(4)} stb/d/psi`;
+            noIntersectionMsg.innerHTML = "Reservoir pressure is insufficient to overcome tubing lift requirements. Consider Artificial Lift.";
+            noIntersectionMsg.style.color = "#d9534f";
+            noIntersectionMsg.style.display = "block";
+            
+        } else {
+            // Fallback / Error
+            optDisplay.innerHTML = "0";
+            optDisplay.style.color = "#d9534f";
+            infoMsg.innerHTML = `PI = ${PI.toFixed(4)} stb/d/psi`;
+            noIntersectionMsg.innerHTML = "no intersection between line IPR and line VLP";
+            noIntersectionMsg.style.color = "#d9534f";
+            noIntersectionMsg.style.display = "block";
+        }
+        
+        // Prepare chart data
+        let iprChartData = iprPoints.map(p => ({ x: p.q, y: p.pwf }));
+        let tprChartData = tprPoints.map(p => ({ x: p.q, y: p.pwf }));
+        
+        // Only show operating point on graph if valid intersection exists
+        let opPointData = (operating && operating.status === "SUCCESS" && operating.q > 0 && operating.pwf > 0) 
+            ? [{ x: operating.q, y: operating.pwf }] 
+            : [];
+        
+        let maxQ = Math.max(...iprPoints.map(p => p.q), ...tprPoints.map(p => p.q));
+        let maxPwf = Ps * 1.05;
+        
+        if (chartInstance) chartInstance.destroy();
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        chartInstance = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: `IPR (PI Method) | PI = ${PI.toFixed(4)} stb/d/psi`,
+                        data: iprChartData,
+                        borderColor: '#2c7ab1',
+                        backgroundColor: 'transparent',
+                        borderWidth: 3,
+                        showLine: true,
+                        pointRadius: 1.5,
+                        tension: 0,
+                        order: 2
+                    },
+                    {
+                        label: `TPR Curve (${radioVlp1.checked ? 'VLP1: Pwf Psia' : 'VLP2: THP column'})`,
+                        data: tprChartData,
+                        borderColor: '#d9534f',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2.8,
+                        showLine: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#d9534f',
+                        pointBorderColor: '#fff',
+                        borderDash: [5, 3],
+                        tension: 0.2,
+                        order: 2
+                    },
+                    {
+                        label: '⭐ Operating Point',
+                        data: opPointData,
+                        backgroundColor: '#2ecc71',
+                        borderColor: '#27ae60',
+                        borderWidth: 2,
+                        pointRadius: 10,
+                        pointStyle: 'cross',
+                        showLine: false,
+                        order: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                if (ctx.dataset.label === '⭐ Operating Point') {
+                                    return `Operating Point: ${ctx.parsed.x.toFixed(1)} BPD, Pwf = ${ctx.parsed.y.toFixed(1)} Psia`;
+                                }
+                                return `${ctx.dataset.label}: q = ${ctx.parsed.x.toFixed(1)} BPD, Pwf = ${ctx.parsed.y.toFixed(1)} Psia`;
+                            }
+                        }
+                    },
+                    legend: { position: 'top', labels: { font: { size: 9 } } }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Flow Rate (BPD)', font: { weight: 'bold' } },
+                        grid: { color: '#e2e8f0' },
+                        min: 0,
+                        max: maxQ * 1.05 > 0 ? maxQ * 1.05 : 100
+                    },
+                    y: {
+                        title: { display: true, text: 'Bottomhole Pressure Pwf (Psia)', font: { weight: 'bold' } },
+                        grid: { color: '#e2e8f0' },
+                        min: 0,
+                        max: maxPwf
+                    }
+                }
+            }
+        });
+    }
+    
+    // Event listeners
+    calculateBtn.addEventListener('click', updateSimulation);
+    
+    psInput.addEventListener('input', () => { calculatePI(); setTimeout(updateSimulation, 100); });
+    pwfInput.addEventListener('input', () => { calculatePI(); setTimeout(updateSimulation, 100); });
+    qInput.addEventListener('input', () => { calculatePI(); setTimeout(updateSimulation, 100); });
+    
+    // Initialize
+    window.addEventListener('load', () => {
+        initVLP1Table();
+        initVLP2Table();
+        calculatePI();
+        setTimeout(updateSimulation, 200);
+    });
+</script>
+</body>
+</html>
